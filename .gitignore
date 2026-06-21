@@ -1,0 +1,6 @@
+backend/expense_ai.db
+backend/app/ml/model.pkl
+backend/venv/
+__pycache__/
+*.pyc
+.DS_Store

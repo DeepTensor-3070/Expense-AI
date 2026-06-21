@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExpenseAI — Smart Expense Tracking</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!--
+  Set window.EXPENSE_AI_API_BASE before api.js loads if your backend is not
+  running on http://localhost:8000 (e.g. after deploying to Render/Railway).
+-->
+<script>
+  // window.EXPENSE_AI_API_BASE = "https://your-backend.onrender.com";
+</script>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="app-shell">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="mark"></span>
+      <span class="name">Expense<span class="ai">AI</span></span>
+    </div>
+
+    <ul class="nav-ledger">
+      <li><button class="nav-link active" data-page="dashboard"><span class="num">01</span> Dashboard</button></li>
+      <li><button class="nav-link" data-page="expenses"><span class="num">02</span> Expenses</button></li>
+      <li><button class="nav-link" data-page="budgets"><span class="num">03</span> Budgets</button></li>
+      <li><button class="nav-link" data-page="recurring"><span class="num">04</span> Recurring</button></li>
+      <li><button class="nav-link" data-page="analytics"><span class="num">05</span> Analytics</button></li>
+      <li><button class="nav-link" data-page="predictions"><span class="num">06</span> Predictions</button></li>
+    </ul>
+
+    <div class="sidebar-foot">
+      <div class="theme-toggle">
+        <span>Dark mode</span>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" id="themeSwitch">
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-outline-ledger btn-sm w-100" id="exportCsvBtn">CSV</button>
+        <button class="btn btn-outline-ledger btn-sm w-100" id="exportJsonBtn">JSON</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main class="main-content">
+
+    <div class="mobile-topbar">
+      <button id="mobileMenuBtn">☰</button>
+      <span class="name display-font" style="font-weight:600;">Expense<span style="color:var(--emerald);">AI</span></span>
+    </div>
+
+    <!-- ===================== DASHBOARD PAGE ===================== -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Overview</div>
+          <h1 class="page-title">Dashboard</h1>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3" id="dashboardCards"></div>
+
+      <div class="row g-3">
+        <div class="col-12 col-lg-7">
+          <div id="predictionBanner"></div>
+        </div>
+        <div class="col-12 col-lg-5">
+          <div class="led-card h-100">
+            <div class="section-title"><span class="tick"></span>Upcoming Recurring</div>
+            <div id="dashboardUpcoming"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== EXPENSES PAGE ===================== -->
+    <section class="page" id="page-expenses">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Ledger</div>
+          <h1 class="page-title">Expenses</h1>
+        </div>
+        <button class="btn btn-emerald" id="addExpenseBtn">+ Add Expense</button>
+      </div>
+
+      <div class="led-card mb-3">
+        <form id="expenseFilterForm" class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-select form-select-sm category-select-target" data-include-all="true"></select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">Payment Method</label>
+            <select name="payment_method" class="form-select form-select-sm">
+              <option value="">All Methods</option>
+              <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">From</label>
+            <input type="date" name="start_date" class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">To</label>
+            <input type="date" name="end_date" class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label">Min Rs</label>
+            <input type="number" step="0.01" name="min_amount" class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label">Max Rs</label>
+            <input type="number" step="0.01" name="max_amount" class="form-control form-control-sm">
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="title or notes">
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">Sort By</label>
+            <select name="sort_by" class="form-select form-select-sm">
+              <option value="date">Date</option>
+              <option value="amount">Amount</option>
+              <option value="category">Category</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">Order</label>
+            <select name="sort_order" class="form-select form-select-sm">
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-emerald btn-sm flex-fill">Apply</button>
+            <button type="button" id="resetFiltersBtn" class="btn btn-outline-ledger btn-sm flex-fill">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="led-card">
+        <div class="table-responsive">
+          <table class="led-table">
+            <thead>
+              <tr><th>Title</th><th>Category</th><th>Date</th><th>Method</th><th>Amount</th><th></th></tr>
+            </thead>
+            <tbody id="expensesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== BUDGETS PAGE ===================== -->
+    <section class="page" id="page-budgets">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Planning</div>
+          <h1 class="page-title">Monthly Budgets</h1>
+        </div>
+        <button class="btn btn-emerald" id="addBudgetBtn">+ Set Budget</button>
+      </div>
+
+      <div class="led-card">
+        <div class="table-responsive">
+          <table class="led-table">
+            <thead>
+              <tr><th>Month</th><th>Budget</th><th>Spent</th><th>Remaining</th><th>Usage</th><th></th></tr>
+            </thead>
+            <tbody id="budgetTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RECURRING PAGE ===================== -->
+    <section class="page" id="page-recurring">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Automation</div>
+          <h1 class="page-title">Recurring Expenses</h1>
+        </div>
+        <button class="btn btn-emerald" id="addRecurringBtn">+ New Recurring</button>
+      </div>
+
+      <div class="led-card">
+        <div class="table-responsive">
+          <table class="led-table">
+            <thead>
+              <tr><th>Title</th><th>Category</th><th>Frequency</th><th>Next Due</th><th>Amount</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="recurringTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ANALYTICS PAGE ===================== -->
+    <section class="page" id="page-analytics">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Insights</div>
+          <h1 class="page-title">Analytics</h1>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-5">
+          <div class="led-card">
+            <div class="section-title"><span class="tick"></span>Spending by Category</div>
+            <div class="chart-box"><canvas id="categoryPieChart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-7">
+          <div class="led-card">
+            <div class="section-title"><span class="tick"></span>Monthly Trend</div>
+            <div class="chart-box"><canvas id="monthlyLineChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-lg-5">
+          <div class="led-card">
+            <div class="section-title"><span class="tick"></span>By Payment Method</div>
+            <div class="chart-box sm"><canvas id="paymentBarChart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-7">
+          <div class="led-card">
+            <div class="section-title"><span class="tick"></span>Category Breakdown</div>
+            <div class="table-responsive">
+              <table class="led-table">
+                <thead><tr><th>Category</th><th>Total</th><th>%</th><th>Count</th></tr></thead>
+                <tbody id="categoryAnalyticsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREDICTIONS PAGE ===================== -->
+    <section class="page" id="page-predictions">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Machine Learning</div>
+          <h1 class="page-title">Predictions</h1>
+        </div>
+        <div class="d-flex gap-2">
+          <select id="modelTypeSelect" class="form-select form-select-sm" style="width:auto;">
+            <option value="linear_regression">Linear Regression</option>
+            <option value="random_forest">Random Forest</option>
+          </select>
+          <button class="btn btn-outline-ledger btn-sm" id="refreshPredictionBtn">Refresh</button>
+          <button class="btn btn-emerald btn-sm" id="trainModelBtn">Train Model</button>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-lg-5" id="predictionPanel"></div>
+        <div class="col-12 col-lg-7">
+          <div class="led-card h-100">
+            <div class="section-title"><span class="tick"></span>Actual Monthly Spending</div>
+            <div class="chart-box"><canvas id="predictionChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================ MODALS ============================ -->
+
+<!-- Expense Modal -->
+<div class="modal fade" id="expenseModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="expenseForm">
+        <div class="modal-header">
+          <h5 class="modal-title" id="expenseModalTitle">Add Expense</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" required maxlength="255">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Amount</label>
+              <input type="number" name="amount" step="0.01" min="0.01" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Date</label>
+              <input type="date" name="date" class="form-control" required>
+            </div>
+          </div>
+          <div class="row g-2 mt-0">
+            <div class="col-6">
+              <label class="form-label">Category</label>
+              <select name="category" class="form-select category-select-target" required></select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Payment Method</label>
+              <select name="payment_method" class="form-select" required>
+                <option value="" disabled selected>Select method</option>
+                <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="form-label">Notes</label>
+            <textarea name="notes" class="form-control" rows="2" maxlength="1000"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-ledger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Budget Modal -->
+<div class="modal fade" id="budgetModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="budgetForm">
+        <div class="modal-header">
+          <h5 class="modal-title" id="budgetModalTitle">Set Monthly Budget</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Month</label>
+              <select name="month" class="form-select month-select-target" required></select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Year</label>
+              <input type="number" name="year" class="form-control" required min="2000" max="2100">
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="form-label">Budget Amount</label>
+            <input type="number" name="budget_amount" step="0.01" min="0.01" class="form-control" required>
+          </div>
+          <div class="mt-2">
+            <label class="form-label">Warning Threshold (%)</label>
+            <input type="number" name="warning_threshold" step="1" min="1" max="100" class="form-control" value="75">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-ledger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Recurring Modal -->
+<div class="modal fade" id="recurringModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="recurringForm">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recurringModalTitle">New Recurring Expense</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" required maxlength="255">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Amount</label>
+              <input type="number" name="amount" step="0.01" min="0.01" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Category</label>
+              <select name="category" class="form-select category-select-target" required></select>
+            </div>
+          </div>
+          <div class="row g-2 mt-0">
+            <div class="col-6">
+              <label class="form-label">Frequency</label>
+              <select name="frequency" class="form-select" required>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly" selected>Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Next Due Date</label>
+              <input type="date" name="next_due_date" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="auto_generate" id="autoGenerateCheck" checked>
+            <label class="form-check-label" for="autoGenerateCheck">Auto-generate expense when due</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-ledger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Recurring Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+
+<script src="js/api.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/expenses.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/recurring.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
